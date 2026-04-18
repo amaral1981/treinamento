@@ -1,0 +1,4 @@
+# Evita download direto do SQLite se a pasta `data/` ficar sob o document root.
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
