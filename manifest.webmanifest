@@ -1,0 +1,25 @@
+{
+  "name": "Brothers Company de Jiu Jitsu",
+  "short_name": "Brothers Jiu Jitsu",
+  "description": "Controle de cadastros, alunos e reuniões por filial.",
+  "start_url": "./index.php",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0f14",
+  "theme_color": "#141820",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

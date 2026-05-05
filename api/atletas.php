@@ -13,7 +13,8 @@ if ($s === null) {
 $pdo = db();
 $st = $pdo->prepare(
     'SELECT id, filial_id, professor_id, nome, email, telefone, data_nascimento, faixa,
-            peso_sexo, peso_divisao, categoria_peso, peso_kg, whatsapp, instagram, observacoes, status, criado_em
+            peso_sexo, peso_divisao, categoria_peso, peso_kg, whatsapp, instagram, observacoes, status, criado_em,
+            foto_aluno, cpf, rg, doc_cpf_frente, doc_cpf_verso, doc_rg_frente, doc_rg_verso
      FROM atletas WHERE filial_id = ? ORDER BY datetime(criado_em) DESC'
 );
 $st->execute([$s['filialId']]);

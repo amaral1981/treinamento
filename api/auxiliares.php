@@ -22,7 +22,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!session_admin_master()) {
+        json_out(['ok' => false, 'error' => 'Acesso restrito ao administrador da matriz.'], 403);
+    }
     $in = json_input();
+    $action = (string) ($in['action'] ?? '');
+
+    if ($action === 'delete') {
+        $id = trim((string) ($in['id'] ?? ''));
+        if ($id === '') {
+            json_out(['ok' => false, 'error' => 'id obrigatório.'], 400);
+        }
+        $chk = $pdo->prepare('SELECT 1 FROM auxiliares WHERE id = ?');
+        $chk->execute([$id]);
+        if (!$chk->fetch()) {
+            json_out(['ok' => false, 'error' => 'Auxiliar não encontrado.'], 404);
+        }
+        $pdo->prepare('DELETE FROM auxiliares WHERE id = ?')->execute([$id]);
+        json_out(['ok' => true]);
+    }
+
     $filialId = trim((string) ($in['filialId'] ?? ''));
     $professorId = trim((string) ($in['professorId'] ?? ''));
     $nome = trim((string) ($in['nome'] ?? ''));

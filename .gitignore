@@ -1,7 +1,18 @@
 .DS_Store
 Thumbs.db
+node_modules/
 *.log
 .idea/
 .vscode/
 *.sqlite
 *.sqlite-journal
+uploads/atletas/*
+!uploads/atletas/.gitkeep
+uploads/pontos/*
+!uploads/pontos/.gitkeep
+uploads/tav-aulas/*
+!uploads/tav-aulas/.gitkeep
+uploads/video-aulas/*
+!uploads/video-aulas/.gitkeep
+# após "npm run build" em tavares-app/ (opcional rastrear no git)
+# tavares/assets/

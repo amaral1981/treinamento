@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-tav-navy text-white min-h-screen font-tav;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+@supports (padding: env(safe-area-inset-bottom)) {
+  html {
+    padding-left: env(safe-area-inset-left, 0);
+    padding-right: env(safe-area-inset-right, 0);
+  }
+}
+
+@layer components {
+  .tav-main-safe {
+    @apply max-w-[100vw];
+    padding-bottom: max(5rem, calc(env(safe-area-inset-bottom, 0px) + 1.25rem));
+  }
+  .tav-container {
+    @apply max-w-6xl mx-auto px-4 py-6;
+  }
+  .tav-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition;
+  }
+  .tav-btn-primary {
+    @apply tav-btn bg-tav-orange text-white hover:bg-tav-orangeDark shadow-lg shadow-black/30;
+  }
+  .tav-btn-ghost {
+    @apply tav-btn border border-white/20 text-white/90 hover:bg-white/10;
+  }
+  .tav-card {
+    @apply rounded-xl border border-white/10 bg-tav-navy2/80 backdrop-blur p-5 shadow-xl;
+  }
+  .tav-input {
+    @apply w-full rounded-lg border border-white/15 bg-tav-field px-3 py-2 text-white placeholder-white/40 focus:border-tav-orange focus:outline-none focus:ring-1 focus:ring-tav-orange;
+  }
+}

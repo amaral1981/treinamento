@@ -17,7 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
     $st = $pdo->prepare(
         'SELECT id, filial_id, professor_id, nome, email, telefone, data_nascimento, faixa,
-                peso_sexo, peso_divisao, categoria_peso, peso_kg, whatsapp, instagram, observacoes, status, criado_em
+                peso_sexo, peso_divisao, categoria_peso, peso_kg, whatsapp, instagram, observacoes, status, criado_em,
+                foto_aluno, cpf, rg, doc_cpf_frente, doc_cpf_verso, doc_rg_frente, doc_rg_verso
          FROM atletas WHERE id = ?'
     );
     $st->execute([$id]);
@@ -45,7 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $up->execute([$status, $id]);
     $st2 = $pdo->prepare(
         'SELECT id, filial_id, professor_id, nome, email, telefone, data_nascimento, faixa,
-                peso_sexo, peso_divisao, categoria_peso, peso_kg, whatsapp, instagram, observacoes, status, criado_em
+                peso_sexo, peso_divisao, categoria_peso, peso_kg, whatsapp, instagram, observacoes, status, criado_em,
+                foto_aluno, cpf, rg, doc_cpf_frente, doc_cpf_verso, doc_rg_frente, doc_rg_verso
          FROM atletas WHERE id = ?'
     );
     $st2->execute([$id]);

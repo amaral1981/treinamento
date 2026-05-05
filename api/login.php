@@ -15,8 +15,26 @@ if ($email === '' || $senha === '') {
 }
 
 $pdo = db();
+$modo = (string) ($in['modo'] ?? '');
+
+if ($modo === 'admin_master') {
+    $st = $pdo->prepare('SELECT id, nome, email, senha_hash FROM adm_master WHERE lower(email) = lower(?)');
+    $st->execute([$email]);
+    $adm = $st->fetch();
+    if (!$adm || !password_verify($senha, $adm['senha_hash'])) {
+        json_out(['ok' => false, 'error' => 'invalid'], 401);
+    }
+    unset($_SESSION['professor_id'], $_SESSION['auxiliar_id'], $_SESSION['filial_id']);
+    $_SESSION['admin_master_id'] = (string) $adm['id'];
+    json_out([
+        'ok' => true,
+        'papel' => 'admin_master',
+        'adminMaster' => row_admin_master_public($adm),
+    ]);
+}
+
 $st = $pdo->prepare(
-    'SELECT p.id, p.filial_id, p.nome, p.email, p.senha_hash, f.nome AS filial_nome, f.cidade AS filial_cidade
+    'SELECT p.id, p.filial_id, p.nome, p.email, p.senha_hash, p.whatsapp, f.nome AS filial_nome, f.cidade AS filial_cidade
      FROM professores p
      JOIN filiais f ON f.id = p.filial_id
      WHERE lower(p.email) = lower(?)'
@@ -43,7 +61,7 @@ if (count($valid) > 0) {
         if ($chosen === null) {
             json_out(['ok' => false, 'error' => 'Professor inválido para este login.'], 400);
         }
-        unset($_SESSION['auxiliar_id']);
+        unset($_SESSION['auxiliar_id'], $_SESSION['admin_master_id']);
         $_SESSION['professor_id'] = $chosen['id'];
         $_SESSION['filial_id'] = $chosen['filial_id'];
         json_out([
@@ -71,7 +89,7 @@ if (count($valid) > 0) {
     }
 
     $m = $valid[0];
-    unset($_SESSION['auxiliar_id']);
+    unset($_SESSION['auxiliar_id'], $_SESSION['admin_master_id']);
     $_SESSION['professor_id'] = $m['id'];
     $_SESSION['filial_id'] = $m['filial_id'];
     json_out([
@@ -87,7 +105,7 @@ if (count($valid) > 0) {
 }
 
 $stA = $pdo->prepare(
-    'SELECT a.id, a.filial_id, a.professor_id, a.nome, a.email, a.senha_hash, f.nome AS filial_nome, f.cidade AS filial_cidade
+    'SELECT a.id, a.filial_id, a.professor_id, a.nome, a.email, a.senha_hash, a.whatsapp, f.nome AS filial_nome, f.cidade AS filial_cidade
      FROM auxiliares a
      JOIN filiais f ON f.id = a.filial_id
      WHERE lower(a.email) = lower(?)'
@@ -99,7 +117,7 @@ foreach ($auxRows as $a) {
     if (!password_verify($senha, $a['senha_hash'])) {
         continue;
     }
-    unset($_SESSION['professor_id']);
+    unset($_SESSION['professor_id'], $_SESSION['admin_master_id']);
     $_SESSION['auxiliar_id'] = $a['id'];
     $_SESSION['filial_id'] = $a['filial_id'];
     json_out([
