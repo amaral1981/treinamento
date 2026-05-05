@@ -1,7 +1,24 @@
+<?php
+$assetVer = [
+  'css' => @filemtime(__DIR__ . '/css/style.css') ?: '1',
+  'js' => @filemtime(__DIR__ . '/js/app.js') ?: '1',
+];
+$appBasePath = '';
+if (!empty($_SERVER['SCRIPT_NAME'])) {
+    $d = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+    if ($d !== '/' && $d !== '.' && $d !== '') {
+        $appBasePath = trim($d, '/');
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <meta
+      name="app-base-path"
+      content="<?php echo htmlspecialchars($appBasePath, ENT_QUOTES, 'UTF-8'); ?>"
+    />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -11,6 +28,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Brothers Company de Jiu Jitsu — Controle de cadastros</title>
+    <link rel="icon" href="images/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="images/icon-192.png" sizes="180x180" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,7 +37,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/style.css?v=<?php echo htmlspecialchars((string) $assetVer['css'], ENT_QUOTES, 'UTF-8'); ?>" />
   </head>
   <body>
     <header class="app-header">
@@ -1039,13 +1057,6 @@
       </section>
     </main>
 
-    <script src="js/app.js"></script>
-    <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
-        });
-      }
-    </script>
+    <script src="js/app.js?v=<?php echo htmlspecialchars((string) $assetVer['js'], ENT_QUOTES, 'UTF-8'); ?>"></script>
   </body>
 </html>

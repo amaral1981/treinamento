@@ -1,7 +1,16 @@
 (function () {
   "use strict";
 
-  const API_PREFIX = "api/";
+  /** Prefixo absoluto desde a raiz do host (evita erro se a URL não for só /index.php). */
+  var API_PREFIX = (function () {
+    var m = document.querySelector('meta[name="app-base-path"]');
+    var seg =
+      m && m.getAttribute("content")
+        ? String(m.getAttribute("content")).trim()
+        : "";
+    seg = seg.replace(/^\/+|\/+$/g, "");
+    return seg === "" ? "/api/" : "/" + seg + "/api/";
+  })();
 
   let filiaisCache = [];
   let professoresCache = [];
@@ -39,33 +48,100 @@
     pM.hidden = !isMatriz;
   }
 
+  /** Evita travar o app inteiro quando o PHP não está no ar ou a URL está errada. */
   async function apiGet(path) {
-    const res = await fetch(API_PREFIX + path, { credentials: "same-origin" });
-    return res.json();
+    try {
+      const res = await fetch(API_PREFIX + path, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const text = await res.text();
+      if (!text) {
+        return { ok: false, networkError: !res.ok };
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        return {
+          ok: false,
+          error: !res.ok ? "HTTP " + res.status : "JSON inválido",
+          networkError: !res.ok,
+        };
+      }
+    } catch (e) {
+      return {
+        ok: false,
+        networkError: true,
+        error: e instanceof Error ? e.message : String(e),
+      };
+    }
   }
 
   async function apiPost(path, body) {
-    const res = await fetch(API_PREFIX + path, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body || {}),
-    });
-    return res.json();
+    try {
+      const res = await fetch(API_PREFIX + path, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      const text = await res.text();
+      if (!text) {
+        return { ok: false, networkError: !res.ok };
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        return {
+          ok: false,
+          error: !res.ok ? "HTTP " + res.status : "JSON inválido",
+          networkError: !res.ok,
+        };
+      }
+    } catch (e) {
+      return {
+        ok: false,
+        networkError: true,
+        error: e instanceof Error ? e.message : String(e),
+      };
+    }
   }
 
   async function apiPostMultipart(path, formData) {
-    const res = await fetch(API_PREFIX + path, {
-      method: "POST",
-      credentials: "same-origin",
-      body: formData,
-    });
-    return res.json();
+    try {
+      const res = await fetch(API_PREFIX + path, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        body: formData,
+      });
+      const text = await res.text();
+      if (!text) {
+        return { ok: false, networkError: !res.ok };
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        return {
+          ok: false,
+          error: !res.ok ? "HTTP " + res.status : "JSON inválido",
+          networkError: !res.ok,
+        };
+      }
+    } catch (e) {
+      return {
+        ok: false,
+        networkError: true,
+        error: e instanceof Error ? e.message : String(e),
+      };
+    }
   }
 
   async function refreshFiliais() {
     const d = await apiGet("filiais.php");
-    if (d.ok) filiaisCache = d.filiais;
+    if (d.ok) filiaisCache = Array.isArray(d.filiais) ? d.filiais : [];
+    return d;
   }
 
   async function refreshProfessores() {
@@ -1413,13 +1489,27 @@
     });
   }
 
-  function registerServiceWorkerPwa() {
-    if (!("serviceWorker" in navigator)) return;
-    var loc = window.location;
-    if (loc.protocol !== "https:" && loc.hostname !== "localhost" && loc.hostname !== "127.0.0.1") {
-      return;
-    }
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+  /**
+   * Remove SW antigo que interceptava fetch e gerava ERR_FAILED.
+   * Sem registrar novo SW (PWA pode voltar depois com sw.js limpo).
+   */
+  async function unregisterAllServiceWorkersHard() {
+    if (!("serviceWorker" in navigator)) return false;
+    try {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(
+        regs.map(function (r) {
+          return r.unregister();
+        })
+      );
+      /* Um reload só: solta o controller antigo antes das chamadas api/ */
+      if (regs.length && sessionStorage.getItem("sw-unregistered-once") !== "1") {
+        sessionStorage.setItem("sw-unregistered-once", "1");
+        window.location.reload();
+        return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
   /* --- DOM --- */
@@ -2287,11 +2377,12 @@
   }
 
   async function init() {
-    await refreshFiliais();
+    if (await unregisterAllServiceWorkersHard()) {
+      return;
+    }
+    var filialProbe = await refreshFiliais();
     await refreshProfessores();
     var logged = await refreshSession();
-
-    registerServiceWorkerPwa();
 
     bindCadastroUploadsOnce();
 
@@ -2922,12 +3013,65 @@
     } else {
       showView("home");
     }
+
+    if (filialProbe && filialProbe.networkError === true) {
+      bootApiOfflineBanner(
+        filialProbe.error || "Servidor não respondeu (PHP parado ou endereço errado)."
+      );
+    }
+  }
+
+  function bootApiOfflineBanner(det) {
+    var main = document.querySelector("main");
+    if (!main) return;
+    var old = $("api-offline-banner");
+    if (old) old.remove();
+    var el = document.createElement("div");
+    el.id = "api-offline-banner";
+    el.className = "card";
+    el.setAttribute("role", "alert");
+    el.style.cssText =
+      "margin: 1rem 0; border-color: rgba(196,76,76,0.55); background: rgba(196,76,76,0.12)";
+    var prot = window.location.protocol;
+    var tip =
+      prot === "file:"
+        ? "Não abra o arquivo direto do disco. Use o atalho <strong>abrir-site-local.bat</strong> ou o servidor PHP na pasta do projeto."
+        : "Inicie o PHP na pasta deste projeto (scripts <strong>servidor-local.ps1</strong> ou <strong>abrir-site-local.bat</strong>) e atualize usando o endereço mostrado na janela do servidor.";
+    var testApi = "";
+    try {
+      testApi = new URL("filiais.php", window.location.origin + API_PREFIX).href;
+    } catch (e2) {
+      testApi = window.location.origin + API_PREFIX + "filiais.php";
+    }
+    var portHint =
+      prot === "http:" || prot === "https:"
+        ? "<br /><small>Página atual: " +
+          escapeHtml(window.location.origin + window.location.pathname) +
+          "<br />Teste a API direto (deve aparecer JSON): " +
+          '<span style="user-select:all">' +
+          escapeHtml(testApi) +
+          "</span>" +
+          "<br />Abra sempre pelo <strong>abrir-site-local.bat</strong> e use a porta que aparece na janela preta.</small>"
+        : "";
+    el.innerHTML =
+      "<h2 style='margin-top:0;font-size:1.05rem;color:#fca5a5'>Sem conexão com o servidor PHP</h2>" +
+      "<p style='margin:0.5rem 0 0;font-size:0.95rem'>" +
+      escapeHtml(det) +
+      ". " +
+      tip +
+      portHint +
+      "</p>";
+    main.insertBefore(el, main.firstChild);
+    showView("home");
+    renderHeader();
   }
 
   function boot() {
     init().catch(function (err) {
       console.error(err);
-      alert("Erro ao conectar ao servidor. Verifique se o PHP está rodando.");
+      bootApiOfflineBanner(
+        err instanceof Error ? err.message : "Erro inesperado ao iniciar."
+      );
     });
   }
 

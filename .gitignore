@@ -1,6 +1,9 @@
 .DS_Store
 Thumbs.db
 node_modules/
+urls-local.txt
+tavares-app/.env.development.local
+tavares-app/.env.local
 *.log
 .idea/
 .vscode/
